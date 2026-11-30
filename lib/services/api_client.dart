@@ -1,8 +1,9 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
-import 'package:myportfolio_mobile/config.dart';
-import 'package:myportfolio_mobile/models/project.dart';
+import 'package:myportofolio_mobile/config.dart';
+import 'package:myportofolio_mobile/models/experience.dart';
+import 'package:myportofolio_mobile/models/project.dart';
 
 /// Exception thrown when an API request returns a non-2xx status code.
 class ApiException implements Exception {
@@ -25,6 +26,46 @@ class ApiClient {
 
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
 
+  // ---------------------------------------------------------------------------
+  // Experience (public read, token-authenticated write)
+  // ---------------------------------------------------------------------------
+
+  /// `GET /api/v1/experience/` - public, no `Authorization` header.
+  Future<List<Experience>> getExperiences() async {
+    final response = await _client.get(
+      _uri('/api/v1/experience/'),
+      headers: const {'Accept': 'application/json'},
+    );
+    _ensureSuccess(response);
+
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes)) as List<dynamic>;
+    return decoded
+        .map((item) => Experience.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// `POST /api/v1/experience/` - requires `Authorization: Token <key>`.
+  Future<Experience> createExperience(
+    Experience experience, {
+    required String token,
+  }) async {
+    final response = await _client.post(
+      _uri('/api/v1/experience/'),
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json; charset=UTF-8',
+        'Authorization': 'Token $token',
+      },
+      body: jsonEncode(experience.toJson()),
+    );
+    _ensureSuccess(response);
+
+    final decoded =
+        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+    return Experience.fromJson(decoded);
+  }
+
+
   Future<List<Project>> getProjects() async {
     final response = await _client.get(
       _uri('/api/v1/projects/'),
@@ -32,7 +73,7 @@ class ApiClient {
     );
     _ensureSuccess(response);
 
-    final decoded = jsonDecode(response.body) as List<dynamic>;
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes)) as List<dynamic>;
     return decoded
         .map((item) => Project.fromJson(item as Map<String, dynamic>))
         .toList();
@@ -53,9 +94,11 @@ class ApiClient {
     );
     _ensureSuccess(response);
 
-    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    final decoded =
+        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
     return Project.fromJson(decoded);
   }
+
 
   Future<String> obtainToken(String username, String password) async {
     final response = await _client.post(
@@ -68,7 +111,8 @@ class ApiClient {
     );
     _ensureSuccess(response);
 
-    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    final decoded =
+        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
     return decoded['token'] as String;
   }
 
@@ -87,6 +131,28 @@ class ApiClient {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return;
     }
-    throw ApiException(response.statusCode, response.body);
+    throw ApiException(response.statusCode, _errorMessage(response));
+  }
+
+  /// Turns a DRF error body (`{"detail": ...}` or `{"field": [...]}`) into a
+  /// short human readable message.
+  String _errorMessage(http.Response response) {
+    final body = utf8.decode(response.bodyBytes);
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map<String, dynamic>) {
+        final detail = decoded['detail'];
+        if (detail is String) return detail;
+        return decoded.entries
+            .map((e) {
+              final value = e.value;
+              return '${e.key}: ${value is List ? value.join(', ') : value}';
+            })
+            .join('\n');
+      }
+    } on FormatException {
+      // Not JSON (e.g. an HTML error page): fall through to the raw body.
+    }
+    return body.length > 200 ? '${body.substring(0, 200)}...' : body;
   }
 }

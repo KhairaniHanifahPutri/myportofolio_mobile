@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:myportfolio_mobile/services/api_client.dart';
+import 'package:myportofolio_mobile/services/api_client.dart';
 
 /// Holds the in-memory authentication token for the current session.
 class AuthState extends ChangeNotifier {
@@ -13,6 +13,12 @@ class AuthState extends ChangeNotifier {
 
   Future<void> login(String username, String password) async {
     _token = await _apiClient.obtainToken(username, password);
+    notifyListeners();
+  }
+
+  void clearSession() {
+    if (_token == null) return;
+    _token = null;
     notifyListeners();
   }
 
