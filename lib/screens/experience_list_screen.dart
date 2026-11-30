@@ -1,47 +1,72 @@
 import 'package:flutter/material.dart';
-import 'package:myportfolio_mobile/models/project.dart';
-import 'package:myportfolio_mobile/screens/project_detail_screen.dart';
-import 'package:myportfolio_mobile/services/api_client.dart';
-import 'package:myportfolio_mobile/widgets/left_drawer.dart';
+import 'package:myportofolio_mobile/models/experience.dart';
+import 'package:myportofolio_mobile/screens/experience_detail_screen.dart';
+import 'package:myportofolio_mobile/screens/experience_form.dart';
+import 'package:myportofolio_mobile/services/api_client.dart';
+import 'package:myportofolio_mobile/widgets/left_drawer.dart';
 import 'package:provider/provider.dart';
 
-class ProjectListScreen extends StatefulWidget {
-  const ProjectListScreen({super.key});
+class ExperienceListScreen extends StatefulWidget {
+  const ExperienceListScreen({super.key});
 
   @override
-  State<ProjectListScreen> createState() => _ProjectListScreenState();
+  State<ExperienceListScreen> createState() => _ExperienceListScreenState();
 }
 
-class _ProjectListScreenState extends State<ProjectListScreen> {
-  late Future<List<Project>> _projectsFuture;
+class _ExperienceListScreenState extends State<ExperienceListScreen> {
+  late Future<List<Experience>> _experiencesFuture;
 
   @override
   void initState() {
     super.initState();
-    _projectsFuture = context.read<ApiClient>().getProjects();
+    _experiencesFuture = context.read<ApiClient>().getExperiences();
   }
 
   Future<void> _reload() async {
-    final future = context.read<ApiClient>().getProjects();
+    final future = context.read<ApiClient>().getExperiences();
     setState(() {
-      _projectsFuture = future;
+      _experiencesFuture = future;
     });
-    await future;
+    try {
+      await future;
+    } catch (_) {
+      // The error is displayed by the FutureBuilder (with a Retry button).
+    }
+  }
+
+  Future<void> _addExperience() async {
+    final created = await ExperienceFormPage.open(context);
+    if (created && mounted) {
+      await _reload();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Achievements: Projects')),
+      appBar: AppBar(
+        title: const Text('Experiences'),
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Colors.white,
+      ),
       drawer: const LeftDrawer(),
-      body: FutureBuilder<List<Project>>(
-        future: _projectsFuture,
+      floatingActionButton: FloatingActionButton(
+        onPressed: _addExperience,
+        tooltip: 'Add experience',
+        child: const Icon(Icons.add),
+      ),
+      body: FutureBuilder<List<Experience>>(
+        future: _experiencesFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
 
           if (snapshot.hasError) {
+            final error = snapshot.error;
+            final message = error is ApiException
+                ? 'Server error (${error.statusCode})'
+                : 'Could not reach the server';
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -49,7 +74,7 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Failed to load projects: ${snapshot.error}',
+                      'Failed to load experiences: $message',
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 12),
@@ -64,9 +89,9 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
             );
           }
 
-          final projects = snapshot.data ?? const <Project>[];
+          final experiences = snapshot.data ?? const <Experience>[];
 
-          if (projects.isEmpty) {
+          if (experiences.isEmpty) {
             return RefreshIndicator(
               onRefresh: _reload,
               child: LayoutBuilder(
@@ -77,9 +102,7 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
                       constraints: BoxConstraints(
                         minHeight: constraints.maxHeight,
                       ),
-                      child: const Center(
-                        child: Text('No projects found.'),
-                      ),
+                      child: const Center(child: Text('No experiences found.')),
                     ),
                   );
                 },
@@ -92,23 +115,23 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
             child: ListView.builder(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(8),
-              itemCount: projects.length,
+              itemCount: experiences.length,
               itemBuilder: (context, index) {
-                final project = projects[index];
+                final experience = experiences[index];
                 return Card(
                   child: ListTile(
-                    title: Text(project.title),
+                    title: Text(experience.title),
                     subtitle: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const SizedBox(height: 4),
                         Text(
-                          project.techStack,
+                          experience.categoryLabel,
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          project.description,
+                          experience.description,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -119,7 +142,8 @@ class _ProjectListScreenState extends State<ProjectListScreen> {
                     onTap: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => ProjectDetailScreen(project: project),
+                          builder: (_) =>
+                              ExperienceDetailScreen(experience: experience),
                         ),
                       );
                     },

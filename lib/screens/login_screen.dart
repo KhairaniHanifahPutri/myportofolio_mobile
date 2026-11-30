@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:myportfolio_mobile/services/api_client.dart';
-import 'package:myportfolio_mobile/services/auth_state.dart';
+import 'package:myportofolio_mobile/services/api_client.dart';
+import 'package:myportofolio_mobile/services/auth_state.dart';
 import 'package:provider/provider.dart';
 
 class LoginScreen extends StatefulWidget {

@@ -7,24 +7,31 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:myportofolio_mobile/main.dart';
+import 'package:myportofolio_mobile/services/api_client.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Home page shows the Experience action cards', (
+    WidgetTester tester,
+  ) async {
+    // Layar HP yang cukup besar agar tidak overflow di test.
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    // ApiClient palsu: semua request dijawab 200 dengan list kosong.
+    final apiClient = ApiClient(
+      client: MockClient(
+        (http.Request request) async => http.Response('[]', 200),
+      ),
+    );
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    await tester.pumpWidget(MyApp(apiClient: apiClient));
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Selamat datang di MyPortfolio Mobile!'), findsOneWidget);
+    expect(find.text('Lihat Pengalaman'), findsOneWidget);
+    expect(find.text('Tambah Pengalaman'), findsOneWidget);
   });
 }
