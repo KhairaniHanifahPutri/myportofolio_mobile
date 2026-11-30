@@ -34,3 +34,13 @@ samples, guidance on mobile development, and a full API reference.
 
 Saya menggunakan generative AI dalam pengerjaan Tugas 8 untuk membantu saya dalam memahami kode yang saya ketik. Berikut merupakan prompt saya:
 https://chatgpt.com/share/6b04089a-0fec-83ec-a3c4-5cc1068d678e
+
+
+### Tugas 9
+1. @JsonSerializable(fieldRename: FieldRename.snake) digunakan agar proses konversi objek dari Dart ke JSON (atau sebaliknya) dapat berjalan secara otomatis dan konsisten. @JsonKey(includeToJson: false) mencegah atribut tertentu ikut terkirim. Contoh penggunaan dalam model saya ada pada startedAt. Pada Django saya tertulis started_at, sehingga mencegah salah penamaan.
+2. Tujuannya agar proses asynchronus hanya berjalan sekali saat widget dibuat. Karena kalau di dalam build(), ada kemungkinan dipanggil berulang kali sehingga meminta API terus menerus. ApiException digunakan agar kesalahan dari server dapat ditangani secara eksplisit dan informatif.  
+3. SessionAuthentication menggunakan session yang disimpan di server dan cookie di browser serta memerlukan perlindungan CSRF untuk request yang mengubah data. Sedangkan TokenAuthentication menggunakan token autentikasi yang dikirim melalui HTTP Header lalu disimpan oleh aplikasi klien. Token tidak menggunakan CSRF berbasis session. Kedua metode dipakai menyesuaikan media dan kebutuhan. TokenAuthentication dipakai di mobile karena tidak memerlukan cookie dan session, sedangkan Django tidak hanya mobile, tapi berbasis web juga sehingga tetap perlu SessionAuthentication.
+4. Job build very_good_workflows bertugas untuk memeriksa kualitas kode, seperti formatting, static analysis, testing, dan depencency resolution. Job build_apk bertugas membangun aplikasi, seperti menyiapkan lingkungan flutter, mengambil dependency proyek, menjalankan perintah flutter build apk. *.g.dart dimasukkan ke .gitignore untuk menghindari file hasil generate berulang kali disimpan, mengurangi perubahan file, mencegah konflik git, dan menjaga repository.
+
+Saya menggunakan generative AI dalam mengerjakan Tugas 9 untuk membantu saya dalam memahami alur pengerjaan, mendapatkan penjelasan lebih terkait tugas 9. Berikut merupakan prompt saya:
+https://chatgpt.com/share/6b0d38ab-34f8-83ec-9109-4181169cbbf1
